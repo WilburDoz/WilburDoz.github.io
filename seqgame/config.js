@@ -8,7 +8,7 @@ const CONFIG = {
   timeoutMs: 5000,     // no correct sequence within this: black screen, no smiley, trial failed
   cuedGapMs: 250,      // cued trial: after a correct press all lights stay off this long, then the next key lights
   probeFlashMs: 120,   // pair trial: a press on a lit key blinks that key off this long (0 = the pair stays lit throughout)
-  rewardDelayMs: 100,  // after the last correct press: all lights off this long, then the smiley screen
+  rewardDelayMs: 250,  // after the last correct press: all lights off this long, then the smiley screen
   rewardMs: 1500,      // black screen with smiley
   blackoutMs: 2500,    // black screen after a failure (timeout, or a wrong pair sequence in 'once' mode)
   failFace: true,      // show an unhappy face on that screen (false = plain black)
