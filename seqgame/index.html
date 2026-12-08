@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sequence game</title>
+<style>
+  :root {
+    --bg: #2b2f36;
+    --key: #4a505b;
+    --lit: #ffd23f;
+  }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: #ddd;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  [hidden] { display: none !important; }
+
+  /* game */
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #keys { display: flex; gap: min(4vw, 48px); }
+  .key {
+    width: min(18vw, 34vh, 180px); aspect-ratio: 1; border-radius: 50%;
+    background: var(--key); cursor: default;   /* no hand cursor: nothing hints that the keys are clickable */
+    box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .25);
+    transition: transform 60ms;            /* lights switch instantly; only the press dip is animated */
+  }
+  .key.lit { background: var(--lit); box-shadow: 0 0 40px 10px rgba(255, 210, 63, .45), inset 0 -6px 0 rgba(0, 0, 0, .15); }
+  .key.down { transform: scale(.93); }
+
+  #black { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; z-index: 10; }
+  .face { width: min(40vmin, 320px); height: min(40vmin, 320px); }
+
+  /* experimenter screens */
+  .panel {
+    position: fixed; inset: 0; overflow: auto; z-index: 20; background: var(--bg);
+    display: flex; align-items: flex-start; justify-content: center; user-select: text; -webkit-user-select: text;
+  }
+  .panel .box { max-width: 620px; margin: 6vh 20px; line-height: 1.45; }
+  .panel h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; color: #fff; }
+  .panel h2 { font-size: 15px; font-weight: 600; margin: 26px 0 8px; color: #fff; }
+  .panel p, .panel li { font-size: 14px; color: #bbb; }
+  .panel label { display: block; margin: 12px 0; font-size: 14px; }
+  .panel input[type=text], .panel select { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid #666; background: #1f2227; color: #eee; margin-left: 8px; }
+  .panel button { font: inherit; font-size: 14px; padding: 8px 16px; border-radius: 6px; border: 0; background: var(--lit); color: #222; cursor: pointer; margin: 4px 6px 4px 0; }
+  .panel button.quiet { background: #474d57; color: #eee; padding: 4px 10px; font-size: 13px; }
+  .panel kbd { background: #1f2227; border: 1px solid #555; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+  .saved { font-size: 13px; color: #bbb; margin: 4px 0; }
+  .startWrap { min-height: 76vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+  .panel #startBtn {
+    font-size: 34px; font-weight: 600; padding: 26px 84px; border-radius: 18px; margin: 0;
+    background: #e9e9e9; color: #222; box-shadow: 0 6px 0 rgba(0, 0, 0, .3);
+  }
+  .panel #startBtn:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
+  .panel #detailsBtn { margin: 0; }
+  #details { padding-bottom: 6vh; }
+  .detailsOpen .startWrap { min-height: 0; padding: 2vh 0 1vh; }
+  #end { background: #000; }
+
+  #hud {
+    position: fixed; top: 8px; left: 8px; z-index: 30; pointer-events: none;
+    font: 12px/1.45 ui-monospace, Menlo, monospace; color: #9fe;
+    background: rgba(0, 0, 0, .6); padding: 6px 9px; border-radius: 6px; white-space: pre;
+  }
+</style>
+</head>
+<body>
+
+<div id="stage" hidden><div id="keys"></div></div>
+
+<div id="black" hidden>
+  <svg id="smiley" class="face" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" fill="#ffd23f"/>
+    <circle cx="35" cy="40" r="6" fill="#222"/>
+    <circle cx="65" cy="40" r="6" fill="#222"/>
+    <path d="M27 60 Q50 84 73 60" stroke="#222" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </svg>
+  <svg id="frowny" class="face" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" fill="#ffd23f"/>
+    <circle cx="35" cy="40" r="6" fill="#222"/>
+    <circle cx="65" cy="40" r="6" fill="#222"/>
+    <path d="M28 74 Q50 52 72 74" stroke="#222" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </svg>
+</div>
+
+<div id="setup" class="panel">
+  <div class="box">
+    <div class="startWrap">
+      <button id="startBtn">Start</button>
+      <button id="detailsBtn" class="quiet">Show details</button>
+    </div>
+
+    <div id="details" hidden>
+    <h1>Experimenter settings</h1>
+    <p>A participant only needs the Start button above. These settings apply to the next Start; without a participant ID the data are saved as "anon".</p>
+    <label>Participant ID <input type="text" id="pid" placeholder="e.g. P01" autocomplete="off"></label>
+    <label>Start at level
+      <select id="startLevel"></select>
+    </label>
+    <label><input type="checkbox" id="fullscreen" checked> Full screen</label>
+    <label><input type="checkbox" id="keyboard"> Also accept keyboard keys <span id="keyHint"></span></label>
+
+    <h2>Hidden keys during the game</h2>
+    <p>
+      <kbd>Shift</kbd>+<kbd>H</kbd> show/hide the state readout &nbsp;
+      <kbd>Shift</kbd>+<kbd>D</kbd> download data now &nbsp;
+      <kbd>Shift</kbd>+<kbd>E</kbd> end the session<br>
+      <kbd>Shift</kbd>+<kbd>N</kbd> skip to the next level &nbsp;
+      <kbd>Shift</kbd>+<kbd>A</kbd> autoplay: off → perfect → sloppy (for testing)
+    </p>
+    <p>Add <code>?debug=1</code> to the address to start with the readout on, and <code>?speed=5</code> to run every timer five times faster.</p>
+
+    <h2>Sessions saved in this browser</h2>
+    <div id="savedList"></div>
+    </div>
+  </div>
+</div>
+
+<div id="end" class="panel" hidden>
+  <div class="box">
+    <h1>All done, thank you!</h1>
+    <p id="endInfo"></p>
+    <button id="dlCsv">Download CSV</button>
+    <button id="dlJson">Download JSON</button>
+    <button id="again" class="quiet">New session</button>
+  </div>
+</div>
+
+<div id="hud" hidden></div>
+
+<script src="config.js"></script>
+<script src="curriculum.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
