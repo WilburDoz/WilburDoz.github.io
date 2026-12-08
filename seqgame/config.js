@@ -47,10 +47,10 @@ const CONFIG = {
   levels: [
     { id: 1, kind: 'cued_random', length: 1, pool: 'all', criterion: 3 },
     { id: 2, kind: 'cued_random', length: 2, pool: 'all', criterion: 3 },
-    { id: 3, kind: 'cued_random', length: 3, structure: 'ABA', criterion: 3 },  // ABA from the first 3-key sequence
-    { id: 4, kind: 'structure', structures: ['ABA'], initialCued: 3, gateProbe: true,
+    { id: 3, kind: 'cued_random', length: 3, structure: 'AAB', criterion: 3 },  // AAB from the first 3-key sequence
+    { id: 4, kind: 'structure', structures: ['AAB'], initialCued: 3, gateProbe: true,
       cuedPerBlock: 1, remedialCued: 3, criterionProbeStreak: 3 },
-    { id: 5, kind: 'structure', structures: ['AAB'], initialCued: 5, gateProbe: true,
+    { id: 5, kind: 'structure', structures: ['ABA'], initialCued: 5, gateProbe: true,
       cuedPerBlock: 1, remedialCued: 3, criterionProbeStreak: 3 },
     { id: 6, kind: 'structure', structures: ['AAB', 'ABB', 'ABA'], initialCued: 0, gateProbe: false,
       cuedPerBlock: 1, remedialCued: 1, switchEachBlock: true, nBlocks: 40, maxProbeRetries: 2 },
