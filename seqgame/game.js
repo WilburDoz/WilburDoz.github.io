@@ -11,6 +11,8 @@
   const STORE_PREFIX = 'seqgame:';
   const urlVersion = params.get('v');
   const DEFAULT_VERSION = urlVersion === 'bound' || urlVersion === 'separate' ? urlVersion : C.version;
+  const urlCurriculum = params.get('c');
+  const DEFAULT_CURRICULUM = C.curricula[urlCurriculum] ? urlCurriculum : C.curriculum;
 
   const $ = id => document.getElementById(id);
   const now = () => performance.now();
@@ -197,7 +199,7 @@
     const s = cur.snapshot();
     for (const r of unitRecs) {
       trials.push({
-        participant: meta.participant, session: meta.session, version: meta.version,
+        participant: meta.participant, session: meta.session, version: meta.version, curriculum: meta.curriculum,
         trial: trials.length + 1, unit: unitNo, seg: r.seg, n_segs: unit.segments.length,
         level: r.level, phase: r.phase, size: r.size == null ? '' : r.size,
         role: r.role, type: r.type, structure: r.structure, repeat: r.repeat,
@@ -256,12 +258,14 @@
     const pid = ($('pid').value.trim() || 'anon').replace(/[^\w.-]+/g, '_');
     const startLevel = parseInt($('startLevel').value, 10);
     const version = $('version').value;
+    const curriculum = $('curriculum').value;
     allowKeyboard = $('keyboard').checked;
+    C.levels = C.curricula[curriculum];
     cur = new Curriculum(C, { startLevel, bind: version === 'bound' });
     const d = new Date();
     const stamp = d.toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '_');
     meta = {
-      participant: pid, session: `${pid}_${stamp}`, version, started: d.toISOString(), seed: cur.seed,
+      participant: pid, session: `${pid}_${stamp}`, version, curriculum, started: d.toISOString(), seed: cur.seed,
       start_level: startLevel, speed: SPEED, keyboard: allowKeyboard, user_agent: navigator.userAgent,
       screen: `${screen.width}x${screen.height}`, config: CONFIG,
     };
@@ -335,7 +339,7 @@
     const L = s.L || {};
     const P = s.P || {};
     const lines = [];
-    lines.push(`${meta.version}   level ${s.level}  phase ${s.phase}${s.structure ? '  structure ' + s.structure : ''}   trial ${unitNo}   ${state}`);
+    lines.push(`${meta.version}, ${meta.curriculum}   level ${s.level}  phase ${s.phase}${s.structure ? '  structure ' + s.structure : ''}   trial ${unitNo}   ${state}`);
     if (L.kind === 'cued_random') lines.push(`correct in a row ${s.streak}/${L.criterion}`);
     else if (L.kind === 'structure') {
       const bits = [`examples per block ${s.size}`];
@@ -384,7 +388,8 @@
       try { d = JSON.parse(localStorage.getItem(key)); } catch (e) { continue; }
       const row = document.createElement('div');
       row.className = 'saved';
-      row.append(`${d.meta.session}${d.meta.version ? ' (' + d.meta.version + ')' : ''}: ${d.trials.length} rows `);
+      const tags = [d.meta.version, d.meta.curriculum].filter(Boolean).join(', ');
+      row.append(`${d.meta.session}${tags ? ' (' + tags + ')' : ''}: ${d.trials.length} rows `);
       for (const what of ['csv', 'json']) {
         const b = document.createElement('button');
         b.className = 'quiet';
@@ -398,20 +403,28 @@
 
   function levelLabel(L) {
     if (L.kind === 'cued_random') return `${L.id} (cued, ${L.structure ? L.structure + ' only' : 'length ' + L.length})`;
-    const how = L.structures.length === 1 ? ' ' + L.phases.map(p => p.type).join(', then ') : ', mixed';
-    return `${L.id} (${L.structures.join(', ')}${how})`;
+    const what = L.structures.length === 1 ? L.structures[0] : 'mixed ' + L.structures.join('/');
+    const how = L.phases.map(p => p.type).join(', then ');
+    return `${L.id} (${what} ${how}${L.nBlocks ? ', ' + L.nBlocks + ' blocks' : ''})`;
   }
 
-  function setupPage() {
+  function fillLevels() {
     const sel = $('startLevel');
-    for (const L of C.levels) {
+    const keep = sel.value || params.get('level');
+    sel.innerHTML = '';
+    for (const L of C.curricula[$('curriculum').value]) {
       const o = document.createElement('option');
       o.value = L.id;
       o.textContent = levelLabel(L);
       sel.append(o);
     }
-    const lv = params.get('level');
-    if (lv) sel.value = lv;
+    if (keep && [...sel.options].some(o => o.value === String(keep))) sel.value = keep;
+  }
+
+  function setupPage() {
+    $('curriculum').value = DEFAULT_CURRICULUM;
+    $('curriculum').onchange = fillLevels;
+    fillLevels();
     $('version').value = DEFAULT_VERSION;
     $('keyHint').textContent = '(' + KEYMAP.toUpperCase().split('').join(' ') + ')';
     $('startBtn').onclick = start;

@@ -11,6 +11,12 @@ const CONFIG = {
   // The address can override this: index.html?v=bound or ?v=separate. It is also on the setup page.
   version: 'separate',
 
+  // ---- level set ----
+  // 'mixed': from the first 3-key sequence the structure changes every block (AAB, ABA, ABB)
+  // 'fixed': AAB first, then ABA, then all three mixed
+  // The address can override this: index.html?c=fixed or ?c=mixed. It is also on the setup page.
+  curriculum: 'mixed',
+
   // ---- timing ----
   timeoutMs: 5000,     // no correct sequence within this: black screen, no smiley, trial failed
                        //   (bound version: each part of the trial gets its own timeoutMs)
@@ -53,23 +59,38 @@ const CONFIG = {
   //   pairAvoid   transfer: 'both' = the pair uses neither key of the example just before it;
   //                         'same' = the pair is not those same two keys (it may share one)
   //   maxRetries  give up on a pair after this many missed retries and start a new block (omit for unlimited)
-  // and for the level: switchEachBlock (a new structure, different from the last, every block) and
-  // nBlocks (end the level after this many pair trials, passed or given up on).
-  levels: [
-    { id: 1, kind: 'cued_random', length: 1, pool: 'all', criterion: 3 },
-    { id: 2, kind: 'cued_random', length: 2, pool: 'all', criterion: 3 },
-    { id: 3, kind: 'structure', structures: ['AAB'], phases: [
-      { type: 'replay', start: 3, max: 3, remedial: 1, criterion: 3 },
-    ] },
-    { id: 4, kind: 'structure', structures: ['AAB'], phases: [
-      { type: 'transfer', start: 3, max: 3, remedial: 3, criterion: 3, pairAvoid: 'both' },
-    ] },
-    { id: 5, kind: 'structure', structures: ['ABA'], phases: [
-      { type: 'replay', start: 2, max: 3, remedial: 1, criterion: 2 },
-      { type: 'transfer', start: 3, max: 3, remedial: 3, criterion: 3, pairAvoid: 'both' },
-    ] },
-    { id: 6, kind: 'structure', structures: ['AAB', 'ABB', 'ABA'], switchEachBlock: true, nBlocks: 40, phases: [
-      { type: 'transfer', start: 1, max: 1, remedial: 1, pairAvoid: 'same', maxRetries: 2 },
-    ] },
-  ],
+  // and for the level: switchEachBlock (a new structure, different from the last, after every pair passed or
+  // given up on) and nBlocks (end the level after this many pair trials, passed or given up on).
+  curricula: {
+    mixed: [
+      { id: 1, kind: 'cued_random', length: 1, pool: 'all', criterion: 3 },
+      { id: 2, kind: 'cued_random', length: 2, pool: 'all', criterion: 3 },
+      { id: 3, kind: 'structure', structures: ['AAB', 'ABA', 'ABB'], switchEachBlock: true, phases: [
+        { type: 'replay', start: 3, max: 3, remedial: 1, criterion: 3 },
+      ] },
+      { id: 4, kind: 'structure', structures: ['AAB', 'ABA', 'ABB'], switchEachBlock: true, phases: [
+        { type: 'transfer', start: 3, max: 3, remedial: 3, criterion: 3, pairAvoid: 'both' },
+      ] },
+      { id: 5, kind: 'structure', structures: ['AAB', 'ABA', 'ABB'], switchEachBlock: true, nBlocks: 40, phases: [
+        { type: 'transfer', start: 1, max: 1, remedial: 1, pairAvoid: 'same', maxRetries: 2 },
+      ] },
+    ],
+    fixed: [
+      { id: 1, kind: 'cued_random', length: 1, pool: 'all', criterion: 3 },
+      { id: 2, kind: 'cued_random', length: 2, pool: 'all', criterion: 3 },
+      { id: 3, kind: 'structure', structures: ['AAB'], phases: [
+        { type: 'replay', start: 3, max: 3, remedial: 1, criterion: 3 },
+      ] },
+      { id: 4, kind: 'structure', structures: ['AAB'], phases: [
+        { type: 'transfer', start: 3, max: 3, remedial: 3, criterion: 3, pairAvoid: 'both' },
+      ] },
+      { id: 5, kind: 'structure', structures: ['ABA'], phases: [
+        { type: 'replay', start: 2, max: 3, remedial: 1, criterion: 2 },
+        { type: 'transfer', start: 3, max: 3, remedial: 3, criterion: 3, pairAvoid: 'both' },
+      ] },
+      { id: 6, kind: 'structure', structures: ['AAB', 'ABB', 'ABA'], switchEachBlock: true, nBlocks: 40, phases: [
+        { type: 'transfer', start: 1, max: 1, remedial: 1, pairAvoid: 'same', maxRetries: 2 },
+      ] },
+    ],
+  },
 };
