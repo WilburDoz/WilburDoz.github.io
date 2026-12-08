@@ -97,6 +97,12 @@
     <h1>Experimenter settings</h1>
     <p>A participant only needs the Start button above. These settings apply to the next Start; without a participant ID the data are saved as "anon".</p>
     <label>Participant ID <input type="text" id="pid" placeholder="e.g. P01" autocomplete="off"></label>
+    <label>Version
+      <select id="version">
+        <option value="separate">Separate: each example and each pair is its own trial</option>
+        <option value="bound">Bound: a block's examples and its pair are one trial</option>
+      </select>
+    </label>
     <label>Start at level
       <select id="startLevel"></select>
     </label>
